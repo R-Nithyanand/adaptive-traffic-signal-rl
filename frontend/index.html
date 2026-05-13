@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traffic Signal Optimizer — Live Dashboard</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* ━━━ CSS CUSTOM PROPERTIES ━━━ */
+    :root {
+      --bg-page: #06080f;
+      --bg-card: #0f1422;
+      --bg-card-hover: #141a2e;
+      --bg-input: #1a2036;
+      --border: #1e2740;
+      --border-light: #2a3454;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-dim: #5a6783;
+      --accent: #6366f1;
+      --accent-glow: rgba(99,102,241,0.35);
+      --accent-light: #a5b4fc;
+      --green: #22c55e;
+      --green-glow: rgba(34,197,94,0.4);
+      --red: #ef4444;
+      --red-glow: rgba(239,68,68,0.4);
+      --yellow: #eab308;
+      --orange: #f97316;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    /* ━━━ RESET & BASE ━━━ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ━━━ LAYOUT ━━━ */
+    .dashboard {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px 40px;
+    }
+
+    /* ━━━ HEADER ━━━ */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #e2e8f0 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header .subtitle {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* ━━━ MODE TOGGLE ━━━ */
+    .mode-toggle {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .mode-btn {
+      padding: 9px 28px;
+      border-radius: 24px;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.3px;
+      background: var(--bg-card);
+      color: var(--text-dim);
+      transition: all 0.25s ease;
+      font-family: inherit;
+    }
+    .mode-btn:hover { border-color: var(--border-light); color: var(--text-secondary); }
+    .mode-btn.active-ai {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .mode-btn.active-fixed {
+      background: #374151;
+      border-color: #4b5563;
+      color: #fff;
+    }
+
+    /* ━━━ MAIN GRID ━━━ */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ━━━ HERO JUNCTION ━━━ */
+    .junction-hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 24px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .junction-hero:hover { border-color: var(--border-light); }
+
+    /* ━━━ CARD ━━━ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--border-light); }
+    .card-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+    }
+
+    /* ━━━ QUEUE BAR ━━━ */
+    .queue-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .queue-dir {
+      width: 18px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    .queue-track {
+      flex: 1;
+      height: 26px;
+      background: var(--bg-input);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+    .queue-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.5s cubic-bezier(0.4,0,0.2,1), background 0.3s;
+    }
+    .queue-count {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+    .queue-signal {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      transition: all 0.3s;
+      flex-shrink: 0;
+    }
+
+    /* ━━━ STAT ROW ━━━ */
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { font-size: 12px; color: var(--text-dim); }
+    .stat-value { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+
+    /* ━━━ IMPROVEMENT BADGE ━━━ */
+    .improvement-badge {
+      text-align: center;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      transition: all 0.3s;
+    }
+    .improvement-badge .pct {
+      font-size: 38px;
+      font-weight: 900;
+      font-family: var(--mono);
+      line-height: 1;
+    }
+    .improvement-badge .label {
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    /* ━━━ CHART CARD ━━━ */
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    /* ━━━ CONFIG PANEL ━━━ */
+    .config-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: inherit;
+      width: 100%;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .config-toggle:hover { border-color: var(--border-light); color: var(--text-primary); }
+    .config-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 10px;
+    }
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .slider-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: capitalize;
+    }
+    .slider-group label strong {
+      color: var(--text-primary);
+      font-family: var(--mono);
+    }
+    .slider-group input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+    }
+
+    /* ━━━ JUNCTION SVG STYLES ━━━ */
+    .junction-phase {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green);
+    }
+    .junction-step {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* ━━━ TRAFFIC LIGHT GLOW ANIMATION ━━━ */
+    @keyframes pulse-green {
+      0%, 100% { filter: drop-shadow(0 0 4px var(--green-glow)); }
+      50% { filter: drop-shadow(0 0 12px var(--green-glow)); }
+    }
+    @keyframes pulse-red {
+      0%, 100% { filter: drop-shadow(0 0 4px var(--red-glow)); }
+      50% { filter: drop-shadow(0 0 10px var(--red-glow)); }
+    }
+
+    /* ━━━ FOOTER ━━━ */
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 11px;
+      color: var(--text-dim);
+      opacity: 0.5;
+    }
+
+    /* ━━━ SPEED CONTROL ━━━ */
+    .speed-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .speed-btn {
+      padding: 4px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .speed-btn:hover { border-color: var(--border-light); color: var(--text-secondary); }
+    .speed-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .speed-label { font-size: 11px; color: var(--text-dim); margin-right: 4px; }
+
+    .pause-btn {
+      padding: 6px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .pause-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .pause-btn.paused { background: var(--accent); border-color: var(--accent); color: #fff; }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CONSTANTS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const PHASES = [
+  { name: "North-South Green", green: [0, 1], short: "NS" },
+  { name: "East-West Green",   green: [2, 3], short: "EW" },
+];
+
+const DIRS       = ["north", "south", "east", "west"];
+const DIR_LABELS = ["N", "S", "E", "W"];
+const DIR_ARROWS = ["↓", "↑", "←", "→"];
+const MAX_QUEUE  = 60;
+
+// Timer params (mirror traffic_env.py)
+const MIN_GREEN      = 5;   // Quick switch for empty lanes
+const MAX_GREEN      = 90;  // Long duration for heavy traffic
+const DURATION_STEP  = 5;
+const N_BINS         = (MAX_GREEN - MIN_GREEN) / DURATION_STEP + 1;   // 18
+const YELLOW_SECS    = 3;
+const DISCHARGE_RATE = 2;
+const FIXED_GREEN    = 30;   // fixed-mode green duration
+
+const API_BASE = window.location.origin.includes("localhost:8000")
+  ? "" : "http://localhost:8000";
+
+function binToDuration(bin) { return MIN_GREEN + bin * DURATION_STEP; }
+function durationToBin(dur) { return Math.round((dur - MIN_GREEN) / DURATION_STEP); }
+
+function getLaneSignals(phase, inYellow) {
+  const signals = ["red", "red", "red", "red"];
+  const green   = PHASES[phase].green;
+  if (inYellow) { for (const i of green) signals[i] = "yellow"; }
+  else          { for (const i of green) signals[i] = "green";  }
+  return signals;
+}
+
+function poissonSample(lambda) {
+  let L = Math.exp(-lambda), k = 0, p = 1;
+  do { k++; p *= Math.random(); } while (p > L);
+  return k - 1;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LOCAL SIMULATION HOOK — timer-based
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//
+// State machine:
+//   GREEN (countdown) → YELLOW (3s) → GREEN (next phase, new duration)
+//
+// The "AI" heuristic allocates the next green proportionally to queue lengths.
+// Real server PPO model gives the same output shape via /api/sim/step.
+
+function useLocalSimulation(arrivalRates, mode, speed, paused) {
+  const initRef = () => ({
+    queues:                [0, 0, 0, 0],
+    currentPhase:          0,
+    phaseCountdown:        FIXED_GREEN,      // committed timer for current phase
+    timeInPhase:           0,
+    inYellow:              false,
+    yellowCountdown:       0,
+    nextDurationIntent:    FIXED_GREEN,      // what model last predicted
+    nextDurationCommitted: FIXED_GREEN,      // what will be used at next switch
+    step:                  0,
+    totalWait:             0,
+    totalDeparted:         0,
+    history:               [],
+  });
+
+  const ref = useRef(initRef());
+
+  const [state, setState] = useState({
+    queues:                [0, 0, 0, 0],
+    currentPhase:          0,
+    phaseCountdown:        FIXED_GREEN,
+    timeInPhase:           0,
+    inYellow:              false,
+    yellowCountdown:       0,
+    nextDurationIntent:    FIXED_GREEN,
+    nextDurationCommitted: FIXED_GREEN,
+    laneSignals:           getLaneSignals(0, false),
+    step:                  0,
+    totalWait:             0,
+    avgWait:               0,
+    throughput:            0,
+    history:               [],
+  });
+
+  useEffect(() => {
+    ref.current = initRef();
+    setState(s => ({
+      ...s,
+      queues: [0,0,0,0], currentPhase: 0, phaseCountdown: FIXED_GREEN,
+      timeInPhase: 0, inYellow: false, yellowCountdown: 0,
+      nextDurationIntent: FIXED_GREEN, nextDurationCommitted: FIXED_GREEN,
+      laneSignals: getLaneSignals(0, false),
+      step: 0, totalWait: 0, avgWait: 0, throughput: 0, history: [],
+    }));
+  }, [mode]);
+
+  useEffect(() => {
+    if (paused) return;
+    const ms = speed === 0.5 ? 1000 : speed === 1 ? 500 : speed === 2 ? 250 : 125;
+
+    const tick = setInterval(() => {
+      const s = ref.current;
+      const queues = [...s.queues];
+      let departed = 0;
+      let { currentPhase, phaseCountdown, timeInPhase,
+            inYellow, yellowCountdown,
+            nextDurationIntent, nextDurationCommitted } = s;
+
+      // ── Decide next-cycle duration (AI heuristic or fixed) ──────
+      let intentDur;
+      if (mode === "fixed") {
+        intentDur = FIXED_GREEN;
+      } else {
+        // Proportional allocation: give more time to the direction
+        // that will have the heavier queue when the switch happens.
+        const nextPhase  = 1 - currentPhase;
+        const nextGreenIdx = PHASES[nextPhase].green;
+        const nextQ = nextGreenIdx.reduce((a, i) => a + queues[i], 0);
+        const curQ  = PHASES[currentPhase].green.reduce((a, i) => a + queues[i], 0);
+        const total = nextQ + curQ || 1;
+        const ratio = nextQ / total;   // 0..1, higher = next direction busier
+        intentDur = Math.round(MIN_GREEN + ratio * (MAX_GREEN - MIN_GREEN));
+        intentDur = Math.max(MIN_GREEN, Math.min(MAX_GREEN, intentDur));
+        // Snap to 5s bins
+        intentDur = MIN_GREEN + Math.round((intentDur - MIN_GREEN) / DURATION_STEP) * DURATION_STEP;
+      }
+      nextDurationIntent = intentDur;
+
+      if (inYellow) {
+        // Yellow: count down, half-rate discharge
+        yellowCountdown -= 1;
+        for (const idx of PHASES[currentPhase].green) {
+          const d = Math.min(queues[idx], Math.max(1, Math.floor(DISCHARGE_RATE / 2)));
+          queues[idx] -= d; departed += d;
+        }
+        if (yellowCountdown <= 0) {
+          // Commit switch
+          inYellow              = false;
+          currentPhase          = 1 - currentPhase;
+          nextDurationCommitted = nextDurationIntent;
+          phaseCountdown        = nextDurationCommitted;
+          timeInPhase           = 0;
+        }
+      } else {
+        // Green: count down committed timer
+        phaseCountdown -= 1;
+        timeInPhase    += 1;
+
+        // Arrivals
+        for (let i = 0; i < 4; i++) {
+          const rate = (arrivalRates[DIRS[i]] || 0.3) * 1.5;
+          queues[i]  = Math.min(queues[i] + poissonSample(rate), MAX_QUEUE);
+        }
+        // Discharge
+        for (const idx of PHASES[currentPhase].green) {
+          const d = Math.min(queues[idx], DISCHARGE_RATE);
+          queues[idx] -= d; departed += d;
+        }
+        if (phaseCountdown <= 0) {
+          // Timer expired — enter yellow, commit next duration
+          nextDurationCommitted = nextDurationIntent;
+          inYellow              = true;
+          yellowCountdown       = YELLOW_SECS;
+        }
+      }
+
+      const totalQueue = queues.reduce((a, b) => a + b, 0);
+      const newStep    = s.step + 1;
+      const newWait    = s.totalWait + totalQueue;
+      const newDep     = s.totalDeparted + departed;
+
+      ref.current = {
+        queues, currentPhase, phaseCountdown, timeInPhase,
+        inYellow, yellowCountdown,
+        nextDurationIntent, nextDurationCommitted,
+        step: newStep, totalWait: newWait, totalDeparted: newDep,
+        history: s.history,
+      };
+
+      setState(prev => ({
+        queues:                [...queues],
+        currentPhase,
+        phaseCountdown,
+        timeInPhase,
+        inYellow,
+        yellowCountdown,
+        nextDurationIntent,
+        nextDurationCommitted,
+        laneSignals:           getLaneSignals(currentPhase, inYellow),
+        step:                  newStep,
+        totalWait:             newWait,
+        avgWait:               newWait / newStep,
+        throughput:            newDep,
+        history:               [...prev.history.slice(-80),
+                                { step: newStep, totalQueue, phase: currentPhase }],
+      }));
+    }, ms);
+
+    return () => clearInterval(tick);
+  }, [arrivalRates, mode, speed, paused]);
+
+  return state;
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SERVER-SIDE RL HOOK (timer-aware)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function useApiSimulation(arrivalRates, mode, speed, paused) {
+  const [state, setState] = useState({
+    queues: [0,0,0,0], currentPhase: 0, phaseCountdown: 30, timeInPhase: 0,
+    inYellow: false, yellowCountdown: 0,
+    nextDurationIntent: 30, nextDurationCommitted: 30,
+    laneSignals: getLaneSignals(0, false),
+    step: 0, totalWait: 0, avgWait: 0, throughput: 0, history: [],
+  });
+  const [backendOk, setBackendOk]   = useState(false);
+  const simStarted  = useRef(false);
+  const totalDep    = useRef(0);
+
+  useEffect(() => {
+    simStarted.current = false;
+    totalDep.current   = 0;
+    setState(s => ({
+      ...s, queues: [0,0,0,0], currentPhase: 0, phaseCountdown: 30,
+      timeInPhase: 0, inYellow: false, yellowCountdown: 0,
+      nextDurationIntent: 30, nextDurationCommitted: 30,
+      laneSignals: getLaneSignals(0, false),
+      step: 0, totalWait: 0, avgWait: 0, throughput: 0, history: [],
+    }));
+    const start = async () => {
+      try {
+        const r = await fetch(`${API_BASE}/api/sim/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ arrival_rates: arrivalRates, max_steps: 36000 }),
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        simStarted.current = true;
+        setBackendOk(true);
+      } catch (e) {
+        console.warn("[API] Backend unavailable:", e.message);
+        setBackendOk(false);
+      }
+    };
+    start();
+  }, [mode]);
+
+  useEffect(() => {
+    if (!simStarted.current || !backendOk) return;
+    fetch(`${API_BASE}/api/sim/update_congestion`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ congestion: arrivalRates }),
+    }).catch(() => {});
+  }, [arrivalRates, backendOk]);
+
+  useEffect(() => {
+    if (paused || !simStarted.current || !backendOk) return;
+    const ms = speed === 0.5 ? 1000 : speed === 1 ? 500 : speed === 2 ? 250 : 125;
+
+    const interval = setInterval(async () => {
+      try {
+        const r = await fetch(`${API_BASE}/api/sim/step?mode=${mode}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json();
+        if (d.error) return;
+
+        const queues     = d.queues.map(q => Math.round(q));
+        const timer      = d.timer || {};
+        const totalQueue = queues.reduce((a, b) => a + b, 0);
+        const inYellow   = timer.in_yellow || false;
+        const phase      = timer.current_phase ?? d.action ?? 0;
+        const laneSignals = getLaneSignals(phase, inYellow);
+
+        totalDep.current += (PHASES[phase]?.green || [])
+          .reduce((s, idx) => s + Math.min(queues[idx] || 0, DISCHARGE_RATE), 0);
+
+        setState(prev => ({
+          queues,
+          currentPhase:          phase,
+          phaseCountdown:        timer.phase_countdown    ?? 30,
+          timeInPhase:           timer.time_in_phase      ?? 0,
+          inYellow,
+          yellowCountdown:       timer.yellow_countdown   ?? 0,
+          nextDurationIntent:    timer.next_duration_intent    ?? d.next_duration ?? 30,
+          nextDurationCommitted: timer.next_duration_committed ?? d.next_duration ?? 30,
+          laneSignals,
+          step:                  d.step,
+          totalWait:             prev.totalWait + totalQueue,
+          avgWait:               (prev.totalWait + totalQueue) / d.step,
+          throughput:            totalDep.current,
+          history:               [...prev.history.slice(-80),
+                                  { step: d.step, totalQueue, phase }],
+        }));
+        if (d.done) simStarted.current = false;
+      } catch (e) {
+        console.error("[API step]", e);
+      }
+    }, ms);
+
+    return () => clearInterval(interval);
+  }, [mode, speed, paused, backendOk]);
+
+  return { ...state, backendOk };
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LIVE MAPS HOOK
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function useLiveMapsData(enabled, cfg, setArrivalRates) {
+  const [status,    setStatus]    = useState("idle");
+  const [rawData,   setRawData]   = useState(null);
+  const [lastFetch, setLastFetch] = useState(null);
+
+  useEffect(() => {
+    if (!enabled) { setStatus("idle"); return; }
+    let cancelled = false;
+    const fetchOnce = async () => {
+      setStatus("loading");
+      try {
+        const url  = `${API_BASE}/api/congestion?lat=${cfg.lat}&lng=${cfg.lng}&approach_km=${cfg.approach_km}`;
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (cancelled) return;
+        if (data.congestion) {
+          setArrivalRates(data.congestion);
+          setRawData(data.raw);
+          setLastFetch(new Date().toLocaleTimeString());
+          setStatus("ok");
+        }
+      } catch (e) {
+        if (!cancelled) setStatus("error");
+      }
+    };
+    fetchOnce();
+    const iv = setInterval(fetchOnce, 30000);
+    return () => { cancelled = true; clearInterval(iv); };
+  }, [enabled, cfg.lat, cfg.lng, cfg.approach_km]);
+
+  return { status, rawData, lastFetch };
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COUNTDOWN RING COMPONENT
+// Displays a circular countdown timer for each signal direction
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function CountdownRing({ label, signal, countdown, maxTime, queue }) {
+  const r   = 28;
+  const cx  = 36;
+  const cy  = 36;
+  const circ = 2 * Math.PI * r;
+  const frac = maxTime > 0 ? countdown / maxTime : 0;
+  const dash = circ * frac;
+
+  const color = signal === "green"  ? "var(--green)"
+              : signal === "yellow" ? "var(--yellow)"
+              : "var(--red)";
+  const glow  = signal === "green"  ? "0 0 14px var(--green-glow)"
+              : signal === "yellow" ? "0 0 14px rgba(234,179,8,0.5)"
+              : "none";
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+      <svg width="72" height="72" viewBox="0 0 72 72">
+        {/* Track */}
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--border)"
+                strokeWidth="5" />
+        {/* Progress arc */}
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke={color}
+                strokeWidth="5"
+                strokeDasharray={`${dash} ${circ}`}
+                strokeLinecap="round"
+                transform={`rotate(-90 ${cx} ${cy})`}
+                style={{ filter: `drop-shadow(${glow})`, transition: "stroke-dasharray 0.4s ease" }}
+        />
+        {/* Countdown number */}
+        <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="middle"
+              fill={color} fontSize="15" fontWeight="800"
+              fontFamily="JetBrains Mono, monospace">
+          {countdown > 0 ? countdown : signal === "yellow" ? "Y" : "—"}
+        </text>
+      </svg>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-secondary)", letterSpacing: 1 }}>
+        {label}
+      </div>
+      <div style={{ fontSize: 10, color: "var(--text-dim)", fontFamily: "var(--mono)" }}>
+        Q:{queue}
+      </div>
+    </div>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SIGNAL PANEL — 4 rings showing per-direction countdown
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function SignalTimerPanel({ sim }) {
+  const { currentPhase, phaseCountdown, yellowCountdown, inYellow,
+          nextDurationIntent, nextDurationCommitted, laneSignals, queues } = sim;
+
+  const greenDirs  = PHASES[currentPhase].green;
+  const nextPhase  = 1 - currentPhase;
+  const nextName   = PHASES[nextPhase].short;
+  const maxTime    = inYellow ? 3 : (phaseCountdown + (sim.timeInPhase || 0));
+
+  // Per-direction countdown: green dirs count down the phase timer,
+  // red dirs count down until their own phase starts
+  //   green dirs → phaseCountdown (or yellowCountdown in yellow)
+  //   red dirs   → phaseCountdown + YELLOW_SECS (approx time till they go green)
+  const getCountdown = (i) => {
+    const sig = laneSignals[i];
+    if (sig === "green")  return inYellow ? 0  : phaseCountdown;
+    if (sig === "yellow") return yellowCountdown;
+    // Red: time until they get green = current remaining + yellow + committed next duration?
+    // Show current remaining + yellow buffer
+    return (inYellow ? yellowCountdown : phaseCountdown + YELLOW_SECS);
+  };
+
+  const getMaxTime = (i) => {
+    const sig = laneSignals[i];
+    if (sig === "green")  return MAX_GREEN;
+    if (sig === "yellow") return YELLOW_SECS;
+    return MAX_GREEN + YELLOW_SECS;
+  };
+
+  return (
+    <div className="card">
+      <div className="card-label">Signal Timers</div>
+
+      {/* 4 rings in a 2x2 grid */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16,
+                    justifyItems: "center", margin: "12px 0" }}>
+        {DIR_LABELS.map((label, i) => (
+          <CountdownRing
+            key={label}
+            label={label}
+            signal={laneSignals[i]}
+            countdown={getCountdown(i)}
+            maxTime={getMaxTime(i)}
+            queue={Math.round(queues[i])}
+          />
+        ))}
+      </div>
+
+      {/* Phase state strip */}
+      <div style={{ borderTop: "1px solid var(--border)", paddingTop: 10, marginTop: 4 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12,
+                      color: "var(--text-dim)", marginBottom: 6 }}>
+          <span>Current phase</span>
+          <span style={{ color: inYellow ? "var(--yellow)" : "var(--green)", fontWeight: 700 }}>
+            {inYellow ? `⚠ YELLOW (${yellowCountdown}s)` : PHASES[currentPhase].name}
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12,
+                      color: "var(--text-dim)", marginBottom: 6 }}>
+          <span>Time remaining</span>
+          <span style={{ fontFamily: "var(--mono)", fontWeight: 700,
+                         color: "var(--text-primary)" }}>
+            {inYellow ? `${yellowCountdown}s` : `${phaseCountdown}s`}
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12,
+                      color: "var(--text-dim)", marginBottom: 6 }}>
+          <span>Next phase</span>
+          <span style={{ color: "var(--accent-light)", fontWeight: 600 }}>
+            {PHASES[nextPhase].name}
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12,
+                      color: "var(--text-dim)" }}>
+          <span>Next green duration (RL)</span>
+          <span style={{ fontFamily: "var(--mono)", fontWeight: 700,
+                         color: "var(--accent-light)" }}>
+            {nextDurationIntent}s
+            {nextDurationIntent !== nextDurationCommitted &&
+              <span style={{ color: "var(--text-dim)", marginLeft: 4 }}>
+                (committed: {nextDurationCommitted}s)
+              </span>
+            }
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// JUNCTION SVG
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function JunctionView({ queues, currentPhase, laneSignals, phaseCountdown, inYellow, yellowCountdown }) {
+  const sigColor = (i) => {
+    const s = laneSignals[i];
+    return s === "green" ? "var(--green)" : s === "yellow" ? "var(--yellow)" : "var(--red)";
+  };
+  const sigGlow = (i) => {
+    const s = laneSignals[i];
+    return s === "green"  ? "0 0 12px var(--green-glow)"
+         : s === "yellow" ? "0 0 12px rgba(234,179,8,0.5)"
+         : "0 0 8px var(--red-glow)";
+  };
+  const qLen = queues.map(q => (q / MAX_QUEUE) * 80);
+  const qCol = (q) => q > 25 ? "var(--red)" : q > 12 ? "var(--yellow)" : "var(--green)";
+
+  // Countdown to overlay on each signal circle
+  const countdownLabel = (i) => {
+    const s = laneSignals[i];
+    if (s === "yellow") return yellowCountdown;
+    if (s === "green")  return inYellow ? 0 : phaseCountdown;
+    return "";   // red — don't clutter
+  };
+
+  return (
+    <svg viewBox="0 0 260 260" width="100%" style={{ maxWidth: 260, display: "block", margin: "0 auto" }}>
+      <rect x="0" y="0" width="260" height="260" rx="12" fill="var(--bg-card)" />
+      <rect x="100" y="0"   width="60" height="260" fill="#1a2036" />
+      <rect x="0"   y="100" width="260" height="60" fill="#1a2036" />
+      <rect x="100" y="100" width="60"  height="60" fill="#232d45" />
+      <line x1="130" y1="5"   x2="130" y2="95"  stroke="#3a4560" strokeWidth="1.5" strokeDasharray="8 6" />
+      <line x1="130" y1="165" x2="130" y2="255" stroke="#3a4560" strokeWidth="1.5" strokeDasharray="8 6" />
+      <line x1="5"   y1="130" x2="95"  y2="130" stroke="#3a4560" strokeWidth="1.5" strokeDasharray="8 6" />
+      <line x1="165" y1="130" x2="255" y2="130" stroke="#3a4560" strokeWidth="1.5" strokeDasharray="8 6" />
+
+      {/* Queue bars */}
+      <rect x="112" y={95 - qLen[0]} width="16" height={qLen[0]} rx="3" fill={qCol(queues[0])} opacity="0.8" />
+      <rect x="132" y="165" width="16" height={qLen[1]} rx="3" fill={qCol(queues[1])} opacity="0.8" />
+      <rect x="165" y="112" width={qLen[2]} height="16" rx="3" fill={qCol(queues[2])} opacity="0.8" />
+      <rect x={95 - qLen[3]} y="132" width={qLen[3]} height="16" rx="3" fill={qCol(queues[3])} opacity="0.8" />
+
+      {/* Signal circles */}
+      <circle cx="120" cy="95"  r="9" fill={sigColor(0)} style={{ filter: `drop-shadow(${sigGlow(0)})` }} />
+      <circle cx="140" cy="165" r="9" fill={sigColor(1)} style={{ filter: `drop-shadow(${sigGlow(1)})` }} />
+      <circle cx="165" cy="120" r="9" fill={sigColor(2)} style={{ filter: `drop-shadow(${sigGlow(2)})` }} />
+      <circle cx="95"  cy="140" r="9" fill={sigColor(3)} style={{ filter: `drop-shadow(${sigGlow(3)})` }} />
+
+      {/* Countdown overlay on circles */}
+      {[{cx:120,cy:95},{cx:140,cy:165},{cx:165,cy:120},{cx:95,cy:140}].map(({cx,cy}, i) => (
+        countdownLabel(i) !== "" &&
+        <text key={i} x={cx} y={cy+1} textAnchor="middle" dominantBaseline="middle"
+              fill="#fff" fontSize="7" fontWeight="800" fontFamily="JetBrains Mono,monospace">
+          {countdownLabel(i)}
+        </text>
+      ))}
+
+      {/* Direction labels */}
+      <text x="130" y="16"  textAnchor="middle" fill="var(--text-dim)" fontSize="11" fontWeight="700" fontFamily="Inter,sans-serif">N</text>
+      <text x="130" y="254" textAnchor="middle" fill="var(--text-dim)" fontSize="11" fontWeight="700" fontFamily="Inter,sans-serif">S</text>
+      <text x="250" y="134" textAnchor="end"    fill="var(--text-dim)" fontSize="11" fontWeight="700" fontFamily="Inter,sans-serif">E</text>
+      <text x="10"  y="134" textAnchor="start"  fill="var(--text-dim)" fontSize="11" fontWeight="700" fontFamily="Inter,sans-serif">W</text>
+
+      {/* Queue counts */}
+      <text x="120" y={88 - qLen[0]} textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono,monospace">{queues[0]}</text>
+      <text x="140" y={182 + qLen[1]} textAnchor="middle" fill="var(--text-secondary)" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono,monospace">{queues[1]}</text>
+      <text x={172 + qLen[2]} y="124" textAnchor="start" fill="var(--text-secondary)" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono,monospace">{queues[2]}</text>
+      <text x={88 - qLen[3]} y="146" textAnchor="end" fill="var(--text-secondary)" fontSize="10" fontWeight="700" fontFamily="JetBrains Mono,monospace">{queues[3]}</text>
+    </svg>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// QUEUE BARS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function QueueBar({ label, arrow, queue, signal }) {
+  const pct      = Math.min((queue / MAX_QUEUE) * 100, 100);
+  const isGreen  = signal === "green";
+  const isYellow = signal === "yellow";
+  const barColor = isGreen ? "var(--green)" : isYellow ? "var(--yellow)"
+                 : queue > 25 ? "var(--red)" : queue > 12 ? "var(--yellow)" : "var(--accent-light)";
+  const dotColor = isGreen ? "var(--green)" : isYellow ? "var(--yellow)" : "#2a2035";
+  const dotGlow  = isGreen ? "0 0 10px var(--green-glow)"
+                 : isYellow ? "0 0 10px rgba(234,179,8,0.5)" : "none";
+
+  return (
+    <div className="queue-row">
+      <div className="queue-dir">{label}</div>
+      <div style={{ fontSize: 14, opacity: 0.4, width: 16, textAlign: "center" }}>{arrow}</div>
+      <div className="queue-track">
+        <div className="queue-fill" style={{ width: `${pct}%`, background: barColor }} />
+        <span className="queue-count">{queue}</span>
+      </div>
+      <div className="queue-signal" style={{ background: dotColor, boxShadow: dotGlow }} />
+    </div>
+  );
+}
+
+function QueuePanel({ queues, laneSignals }) {
+  const total = queues.reduce((a, b) => a + b, 0);
+  return (
+    <div className="card">
+      <div className="card-label">Queue Lengths</div>
+      {DIR_LABELS.map((label, i) => (
+        <QueueBar key={label} label={label} arrow={DIR_ARROWS[i]}
+                  queue={Math.round(queues[i])} signal={laneSignals[i]} />
+      ))}
+      <div style={{ marginTop: 12, display: "flex", justifyContent: "space-between",
+                    fontSize: 12, color: "var(--text-dim)" }}>
+        <span>Total queued</span>
+        <span style={{ fontFamily: "var(--mono)", fontWeight: 700,
+                       color: total > 60 ? "var(--red)" : "var(--text-primary)" }}>
+          {Math.round(total)} vehicles
+        </span>
+      </div>
+    </div>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STATS PANEL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function StatsPanel({ ai, fixed, activeMode, active }) {
+  const improvement = fixed.totalWait > 0
+    ? ((fixed.totalWait - ai.totalWait) / fixed.totalWait * 100) : 0;
+  const impStr    = improvement > 0 ? `${improvement.toFixed(1)}%` : "—";
+  const impColor  = improvement > 5 ? "var(--green)" : improvement > 0 ? "var(--yellow)" : "var(--text-dim)";
+  const impBg     = improvement > 5 ? "rgba(34,197,94,0.08)" : "rgba(30,41,59,0.5)";
+  const impBorder = improvement > 5 ? "rgba(34,197,94,0.25)" : "var(--border)";
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div className="improvement-badge" style={{ background: impBg, border: `1px solid ${impBorder}` }}>
+        <div className="pct" style={{ color: impColor }}>{impStr}</div>
+        <div className="label" style={{ color: "var(--text-dim)" }}>AI wait reduction vs fixed</div>
+      </div>
+
+      <div className="card">
+        <div className="card-label">Cumulative Wait</div>
+        <div className="stat-row">
+          <span className="stat-label">🤖 AI Agent</span>
+          <span className="stat-value" style={{ color: "var(--accent-light)" }}>
+            {Math.round(ai.totalWait).toLocaleString()}
+          </span>
+        </div>
+        <div className="stat-row">
+          <span className="stat-label">⏱ Fixed Timing</span>
+          <span className="stat-value" style={{ color: "#fca5a5" }}>
+            {Math.round(fixed.totalWait).toLocaleString()}
+          </span>
+        </div>
+        <div className="stat-row">
+          <span className="stat-label">Throughput</span>
+          <span className="stat-value">{Math.round(active.throughput).toLocaleString()}</span>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-label">Simulation</div>
+        <div className="stat-row">
+          <span className="stat-label">Step</span>
+          <span className="stat-value">{active.step}</span>
+        </div>
+        <div className="stat-row">
+          <span className="stat-label">Avg wait/step</span>
+          <span className="stat-value">{(active.avgWait || 0).toFixed(1)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HISTORY CHART
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function HistoryChart({ aiHistory, fixedHistory }) {
+  const w  = 1000, h = 140;
+  const pad = { top: 10, right: 10, bottom: 24, left: 40 };
+  const cW  = w - pad.left - pad.right;
+  const cH  = h - pad.top - pad.bottom;
+
+  const maxLen = Math.max(aiHistory.length, fixedHistory.length, 2);
+  const allVals = [...aiHistory.map(d => d.totalQueue), ...fixedHistory.map(d => d.totalQueue)];
+  const maxVal  = Math.max(...allVals, 10);
+
+  const toPath = (data) => {
+    if (data.length < 2) return "";
+    return data.map((d, i) => {
+      const x = pad.left + (i / (maxLen - 1)) * cW;
+      const y = pad.top  + cH - (d.totalQueue / maxVal) * cH;
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+  };
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(pct => ({
+    y: pad.top + cH * (1 - pct), val: Math.round(maxVal * pct),
+  }));
+
+  return (
+    <div className="chart-card">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        <div className="card-label" style={{ marginBottom: 0 }}>Queue Over Time</div>
+        <div style={{ display: "flex", gap: 16, fontSize: 11 }}>
+          <span style={{ color: "var(--accent-light)" }}>● AI Agent</span>
+          <span style={{ color: "#fca5a5" }}>● Fixed Timing</span>
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: "block" }}>
+        {gridLines.map(({ y, val }) => (
+          <g key={val}>
+            <line x1={pad.left} y1={y} x2={w - pad.right} y2={y}
+                  stroke="var(--border)" strokeWidth="0.5" />
+            <text x={pad.left - 6} y={y + 3} textAnchor="end"
+                  fill="var(--text-dim)" fontSize="9" fontFamily="JetBrains Mono,monospace">
+              {val}
+            </text>
+          </g>
+        ))}
+        <path d={toPath(fixedHistory)} fill="none" stroke="#fca5a5" strokeWidth="2"
+              strokeLinejoin="round" opacity="0.6" />
+        <path d={toPath(aiHistory)} fill="none" stroke="var(--accent-light)" strokeWidth="2.5"
+              strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CONFIG PANEL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function ConfigPanel({ arrivalRates, setArrivalRates, liveEnabled, setLiveEnabled,
+                       intersectionCfg, setIntersectionCfg, mapsStatus, lastFetch }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button className="config-toggle" onClick={() => setOpen(!open)}>
+        {open ? "▲" : "▼"} &nbsp;Congestion Settings
+        {liveEnabled && mapsStatus === "ok" &&
+          <span style={{ color: "var(--green)", fontWeight: 700, marginLeft: 8 }}>📡 LIVE</span>}
+        {!open && !liveEnabled &&
+          <span style={{ color: "var(--text-dim)", fontWeight: 400 }}> — adjust traffic flow per direction</span>}
+      </button>
+      {open && (
+        <div className="config-panel">
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16,
+                        padding: "12px 14px",
+                        background: liveEnabled ? "rgba(34,197,94,0.08)" : "var(--bg-input)",
+                        border: `1px solid ${liveEnabled ? "rgba(34,197,94,0.25)" : "var(--border)"}`,
+                        borderRadius: 10 }}>
+            <button onClick={() => setLiveEnabled(v => !v)}
+                    style={{ padding: "6px 18px", borderRadius: 14, border: "none",
+                             cursor: "pointer", fontWeight: 700, fontSize: 12, fontFamily: "inherit",
+                             background: liveEnabled ? "var(--green)" : "var(--bg-card)",
+                             color: liveEnabled ? "#fff" : "var(--text-dim)",
+                             boxShadow: liveEnabled ? "0 0 12px var(--green-glow)" : "none",
+                             transition: "all 0.2s" }}>
+              {liveEnabled ? "📡 Live ON" : "📡 Enable Live Maps"}
+            </button>
+            <div style={{ flex: 1, fontSize: 12 }}>
+              {mapsStatus === "loading" && <span style={{ color: "var(--yellow)" }}>Fetching from Google Maps…</span>}
+              {mapsStatus === "ok"      && <span style={{ color: "var(--green)"  }}>Live data · last update {lastFetch}</span>}
+              {mapsStatus === "error"   && <span style={{ color: "var(--red)"    }}>Failed — is the backend running on :8000?</span>}
+              {mapsStatus === "idle"    && <span style={{ color: "var(--text-dim)"}}>Connect to Google Maps API for real-time congestion</span>}
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 16 }}>
+            {[["Latitude", "lat", "number", "0.001"], ["Longitude", "lng", "number", "0.001"],
+              ["Approach (km)", "approach_km", "range", "0.1"]].map(([label, key, type, step]) => (
+              <div className="slider-group" key={key}>
+                <label>{label}: <strong>{intersectionCfg[key]}</strong></label>
+                <input type={type} step={step}
+                       min={key === "approach_km" ? 0.3 : undefined}
+                       max={key === "approach_km" ? 3.0 : undefined}
+                       value={intersectionCfg[key]}
+                       style={type === "number" ? {
+                         width: "100%", padding: "6px 8px", background: "var(--bg-input)",
+                         border: "1px solid var(--border)", borderRadius: 6,
+                         color: "var(--text-primary)", fontFamily: "var(--mono)", fontSize: 12
+                       } : {}}
+                       onChange={e => setIntersectionCfg(c => ({
+                         ...c, [key]: parseFloat(e.target.value) || c[key]
+                       }))} />
+              </div>
+            ))}
+          </div>
+
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 14 }}>
+            {liveEnabled
+              ? <span style={{ color: "var(--accent-light)" }}>Congestion updated automatically from Google Maps every 30s.</span>
+              : "Set congestion level per direction (0 = clear, 1 = fully jammed)."}
+          </div>
+          <div className="config-grid">
+            {DIRS.map(dir => (
+              <div className="slider-group" key={dir}>
+                <label>{dir}: <strong>{(arrivalRates[dir] || 0).toFixed(2)}</strong></label>
+                <input type="range" min="0.05" max="1.0" step="0.05"
+                       value={arrivalRates[dir] || 0.3}
+                       disabled={liveEnabled}
+                       onChange={e => setArrivalRates(r => ({ ...r, [dir]: parseFloat(e.target.value) }))} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// APP ROOT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function App() {
+  const [mode,   setMode]   = useState("ai");
+  const [speed,  setSpeed]  = useState(1);
+  const [paused, setPaused] = useState(false);
+  const [arrivalRates, setArrivalRates] = useState({
+    north: 0.50, south: 0.30, east: 0.70, west: 0.10,
+  });
+
+  const [liveEnabled,     setLiveEnabled]     = useState(false);
+  const [intersectionCfg, setIntersectionCfg] = useState({ lat: 0.0, lng: 0.0, approach_km: 1.0 });
+  const { status: mapsStatus, lastFetch } = useLiveMapsData(liveEnabled, intersectionCfg, setArrivalRates);
+
+  const apiSim  = useApiSimulation(arrivalRates, "ai",    speed, paused);
+  const localAi = useLocalSimulation(arrivalRates, "ai",  speed, paused);
+  const ai      = apiSim.backendOk ? apiSim : localAi;
+  const fixed   = useLocalSimulation(arrivalRates, "fixed", speed, paused);
+  const active  = mode === "ai" ? ai : fixed;
+
+  return (
+    <div className="dashboard">
+      {/* Header */}
+      <div className="header">
+        <h1>🚦 Dynamic Traffic Signal Optimizer</h1>
+        <div className="subtitle">
+          Reinforcement Learning (PPO) — Timer-Based Cycle Control
+          {apiSim.backendOk
+            ? <span style={{ color: "var(--green)",  fontSize: 11, marginLeft: 8 }}>● Server RL</span>
+            : <span style={{ color: "var(--yellow)", fontSize: 11, marginLeft: 8 }}>● Local Heuristic</span>}
+        </div>
+      </div>
+
+      {/* Mode toggle */}
+      <div className="mode-toggle">
+        <button className={`mode-btn ${mode === "ai"    ? "active-ai"    : ""}`} onClick={() => setMode("ai")}>
+          🤖 AI Agent (PPO)
+        </button>
+        <button className={`mode-btn ${mode === "fixed" ? "active-fixed" : ""}`} onClick={() => setMode("fixed")}>
+          ⏱ Fixed Timing
+        </button>
+      </div>
+
+      {/* Speed */}
+      <div className="speed-control">
+        <span className="speed-label">Speed:</span>
+        {[0.5, 1, 2, 4].map(s => (
+          <button key={s} className={`speed-btn ${speed === s ? "active" : ""}`}
+                  onClick={() => setSpeed(s)}>{s}x</button>
+        ))}
+        <span style={{ width: 16 }} />
+        <button className={`pause-btn ${paused ? "paused" : ""}`}
+                onClick={() => setPaused(p => !p)}>
+          {paused ? "▶ Resume" : "⏸ Pause"}
+        </button>
+      </div>
+
+      {/* Junction */}
+      <div className="junction-hero">
+        <div className="card-label" style={{ alignSelf: "flex-start" }}>Live Junction View</div>
+        <JunctionView
+          queues={active.queues}
+          currentPhase={active.currentPhase}
+          laneSignals={active.laneSignals}
+          phaseCountdown={active.phaseCountdown}
+          inYellow={active.inYellow}
+          yellowCountdown={active.yellowCountdown}
+        />
+        <div className="junction-phase"
+             style={{ color: active.inYellow ? "var(--yellow)" : "var(--green)", fontSize: 16, marginTop: 14 }}>
+          {active.inYellow
+            ? `⚠ YELLOW — ${active.yellowCountdown}s`
+            : `${PHASES[active.currentPhase]?.name || ""}  ·  ${active.phaseCountdown}s remaining`}
+        </div>
+        <div className="junction-step" style={{ fontSize: 12 }}>
+          Step {active.step}  ·  Next: {PHASES[1 - (active.currentPhase || 0)]?.name} ({active.nextDurationIntent}s)
+        </div>
+      </div>
+
+      {/* Main grid: Queue | Signal Timers | Stats */}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 20 }}>
+        <QueuePanel queues={active.queues} laneSignals={active.laneSignals} />
+        <SignalTimerPanel sim={active} />
+        <StatsPanel ai={ai} fixed={fixed} activeMode={mode} active={active} />
+      </div>
+
+      {/* Chart */}
+      <HistoryChart aiHistory={ai.history} fixedHistory={fixed.history} />
+
+      {/* Config */}
+      <ConfigPanel
+        arrivalRates={arrivalRates} setArrivalRates={setArrivalRates}
+        liveEnabled={liveEnabled} setLiveEnabled={setLiveEnabled}
+        intersectionCfg={intersectionCfg} setIntersectionCfg={setIntersectionCfg}
+        mapsStatus={mapsStatus} lastFetch={lastFetch}
+      />
+
+      <div className="footer">
+        AI and Fixed simulations run in parallel · RL model sets the NEXT cycle duration, never interrupts the current timer
+        {liveEnabled ? " · 📡 Live congestion from Google Maps" : ""}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>

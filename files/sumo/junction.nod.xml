@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SUMO node definitions for a 4-way junction.
+  Center node is the traffic-light-controlled intersection.
+  Four endpoint nodes represent the approach/departure points.
+-->
+<nodes>
+    <!-- Center intersection (traffic light controlled) -->
+    <node id="center" x="0.0"    y="0.0"    type="traffic_light"/>
+
+    <!-- Approach/departure endpoints (~300m away from center) -->
+    <node id="north"  x="0.0"    y="300.0"  type="priority"/>
+    <node id="south"  x="0.0"    y="-300.0" type="priority"/>
+    <node id="east"   x="300.0"  y="0.0"    type="priority"/>
+    <node id="west"   x="-300.0" y="0.0"    type="priority"/>
+</nodes>

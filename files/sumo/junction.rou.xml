@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <vType id="car" accel="2.6" decel="4.5" sigma="0.5" length="5.0" minGap="2.5" maxSpeed="13.89" guiShape="passenger" />
+    <route id="route_NS" edges="north_in south_out" />
+    <route id="route_SN" edges="south_in north_out" />
+    <route id="route_EW" edges="east_in west_out" />
+    <route id="route_WE" edges="west_in east_out" />
+    <route id="route_NW" edges="north_in west_out" />
+    <route id="route_SE" edges="south_in east_out" />
+    <route id="route_EN" edges="east_in north_out" />
+    <route id="route_WS" edges="west_in south_out" />
+    <route id="route_NE" edges="north_in east_out" />
+    <route id="route_SW" edges="south_in west_out" />
+    <route id="route_ES" edges="east_in south_out" />
+    <route id="route_WN" edges="west_in north_out" />
+    <flow id="flow_north_str" type="car" route="route_NS" begin="0" end="3600" vehsPerHour="396" departLane="best" departSpeed="max" />
+    <flow id="flow_north_right" type="car" route="route_NW" begin="0" end="3600" vehsPerHour="79" departLane="best" departSpeed="max" />
+    <flow id="flow_north_left" type="car" route="route_NE" begin="0" end="3600" vehsPerHour="39" departLane="best" departSpeed="max" />
+    <flow id="flow_south_str" type="car" route="route_SN" begin="0" end="3600" vehsPerHour="312" departLane="best" departSpeed="max" />
+    <flow id="flow_south_right" type="car" route="route_SE" begin="0" end="3600" vehsPerHour="62" departLane="best" departSpeed="max" />
+    <flow id="flow_south_left" type="car" route="route_SW" begin="0" end="3600" vehsPerHour="31" departLane="best" departSpeed="max" />
+    <flow id="flow_east_str" type="car" route="route_EW" begin="0" end="3600" vehsPerHour="480" departLane="best" departSpeed="max" />
+    <flow id="flow_east_right" type="car" route="route_EN" begin="0" end="3600" vehsPerHour="96" departLane="best" departSpeed="max" />
+    <flow id="flow_east_left" type="car" route="route_ES" begin="0" end="3600" vehsPerHour="48" departLane="best" departSpeed="max" />
+    <flow id="flow_west_str" type="car" route="route_WE" begin="0" end="3600" vehsPerHour="228" departLane="best" departSpeed="max" />
+    <flow id="flow_west_right" type="car" route="route_WS" begin="0" end="3600" vehsPerHour="45" departLane="best" departSpeed="max" />
+    <flow id="flow_west_left" type="car" route="route_WN" begin="0" end="3600" vehsPerHour="22" departLane="best" departSpeed="max" />
+</routes>

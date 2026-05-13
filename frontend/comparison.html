@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traffic Signal Comparison - Fixed vs AI Dynamic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #06080f;
+      --bg-card: #0f1422;
+      --bg-card-hover: #141a2e;
+      --border: #1e2740;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-dim: #5a6783;
+      --accent: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --orange: #f97316;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #e2e8f0 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .header .subtitle {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    .comparison-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    .system-panel {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      position: relative;
+    }
+
+    .system-panel.fixed {
+      border-color: var(--orange);
+    }
+
+    .system-panel.ai {
+      border-color: var(--accent);
+    }
+
+    .system-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .system-title {
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .system-badge {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-fixed {
+      background: rgba(249, 115, 22, 0.2);
+      color: var(--orange);
+    }
+
+    .badge-ai {
+      background: rgba(99, 102, 241, 0.2);
+      color: var(--accent);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .stat-value.good { color: var(--green); }
+    .stat-value.bad { color: var(--red); }
+    .stat-value.neutral { color: var(--text-primary); }
+
+    .traffic-light {
+      width: 100%;
+      aspect-ratio: 1;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .phase-indicator {
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+      padding: 12px 24px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid var(--border);
+    }
+
+    .phase-indicator.green { 
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .phase-indicator.yellow { 
+      background: rgba(234, 179, 8, 0.2);
+      border-color: var(--yellow);
+      color: var(--yellow);
+    }
+
+    .countdown {
+      font-size: 48px;
+      font-weight: 900;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-primary);
+    }
+
+    .duration-display {
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .queue-bars {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .queue-item {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .queue-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .queue-bar {
+      height: 24px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .queue-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+    }
+
+    .queue-value {
+      font-size: 12px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.1);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .btn.primary:hover {
+      background: #5558e3;
+    }
+
+    .btn.danger {
+      background: var(--red);
+      border-color: var(--red);
+      color: white;
+    }
+
+    .comparison-stats {
+      grid-column: 1 / -1;
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-top: 20px;
+    }
+
+    .comparison-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .comparison-card {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .comparison-label {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .comparison-value {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .winner-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--green);
+    }
+  </style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const API_BASE = "";
+const MIN_GREEN = 5;
+const MAX_GREEN = 90;
+const MAX_QUEUE = 60;
+
+function ComparisonDashboard() {
+  const [running, setRunning] = useState(false);
+  const [fixedState, setFixedState] = useState(null);
+  const [aiState, setAiState] = useState(null);
+  const [stats, setStats] = useState({
+    fixed: { totalWait: 0, avgWait: 0, cycles: 0 },
+    ai: { totalWait: 0, avgWait: 0, cycles: 0 }
+  });
+
+  const intervalRef = useRef(null);
+
+  const startComparison = async () => {
+    // Start both simulations
+    const fixedRes = await fetch(`${API_BASE}/api/sim/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ max_steps: 3600 })
+    });
+    const aiRes = await fetch(`${API_BASE}/api/sim/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ max_steps: 3600 })
+    });
+
+    const fixedData = await fixedRes.json();
+    const aiData = await aiRes.json();
+
+    setFixedState(fixedData);
+    setAiState(aiData);
+    setRunning(true);
+    setStats({
+      fixed: { totalWait: 0, avgWait: 0, cycles: 0 },
+      ai: { totalWait: 0, avgWait: 0, cycles: 0 }
+    });
+  };
+
+  const stopComparison = () => {
+    setRunning(false);
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+    }
+  };
+
+  useEffect(() => {
+    if (!running) return;
+
+    intervalRef.current = setInterval(async () => {
+      // Step fixed timing simulation
+      const fixedRes = await fetch(`${API_BASE}/api/sim/step?mode=fixed`);
+      const fixedData = await fixedRes.json();
+      setFixedState(fixedData);
+
+      // Step AI simulation
+      const aiRes = await fetch(`${API_BASE}/api/sim/step?mode=ai`);
+      const aiData = await aiRes.json();
+      setAiState(aiData);
+
+      // Update stats
+      setStats(prev => ({
+        fixed: {
+          totalWait: prev.fixed.totalWait + (fixedData.total_waiting || 0),
+          avgWait: fixedData.total_waiting || 0,
+          cycles: prev.fixed.cycles + (fixedData.timer?.in_yellow ? 0 : 0.1)
+        },
+        ai: {
+          totalWait: prev.ai.totalWait + (aiData.total_waiting || 0),
+          avgWait: aiData.total_waiting || 0,
+          cycles: prev.ai.cycles + (aiData.timer?.in_yellow ? 0 : 0.1)
+        }
+      }));
+
+      if (fixedData.done || aiData.done) {
+        stopComparison();
+      }
+    }, 1000);
+
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [running]);
+
+  const improvement = stats.fixed.totalWait > 0 
+    ? ((stats.fixed.totalWait - stats.ai.totalWait) / stats.fixed.totalWait * 100).toFixed(1)
+    : 0;
+
+  return (
+    <div>
+      <div className="header">
+        <h1>🚦 Traffic Signal Comparison</h1>
+        <p className="subtitle">Traditional Fixed Timing vs AI Dynamic System</p>
+      </div>
+
+      <div className="controls">
+        <button className="btn primary" onClick={startComparison} disabled={running}>
+          {running ? '⏸ Running...' : '▶ Start Comparison'}
+        </button>
+        <button className="btn danger" onClick={stopComparison} disabled={!running}>
+          ⏹ Stop
+        </button>
+      </div>
+
+      <div className="comparison-container">
+        <SystemPanel 
+          title="Traditional Fixed Timing"
+          type="fixed"
+          state={fixedState}
+          stats={stats.fixed}
+        />
+        <SystemPanel 
+          title="AI Dynamic System"
+          type="ai"
+          state={aiState}
+          stats={stats.ai}
+        />
+      </div>
+
+      {running && (
+        <div className="comparison-stats">
+          <div className="comparison-title">📊 Performance Comparison</div>
+          <div className="comparison-grid">
+            <div className="comparison-card">
+              <div className="comparison-label">Fixed Total Wait</div>
+              <div className="comparison-value" style={{color: 'var(--orange)'}}>
+                {stats.fixed.totalWait.toFixed(0)}
+              </div>
+            </div>
+            <div className="comparison-card">
+              <div className="comparison-label">AI Total Wait</div>
+              <div className="comparison-value" style={{color: 'var(--accent)'}}>
+                {stats.ai.totalWait.toFixed(0)}
+              </div>
+              {stats.ai.totalWait < stats.fixed.totalWait && (
+                <div className="winner-badge">✓ Winner</div>
+              )}
+            </div>
+            <div className="comparison-card">
+              <div className="comparison-label">Improvement</div>
+              <div className="comparison-value" style={{color: improvement > 0 ? 'var(--green)' : 'var(--red)'}}>
+                {improvement > 0 ? '+' : ''}{improvement}%
+              </div>
+            </div>
+            <div className="comparison-card">
+              <div className="comparison-label">Time Saved</div>
+              <div className="comparison-value" style={{color: 'var(--green)'}}>
+                {(stats.fixed.totalWait - stats.ai.totalWait).toFixed(0)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SystemPanel({ title, type, state, stats }) {
+  if (!state) {
+    return (
+      <div className={`system-panel ${type}`}>
+        <div className="system-header">
+          <div className="system-title">
+            {title}
+            <span className={`system-badge badge-${type}`}>{type}</span>
+          </div>
+        </div>
+        <div style={{textAlign: 'center', padding: '40px', color: 'var(--text-dim)'}}>
+          Waiting to start...
+        </div>
+      </div>
+    );
+  }
+
+  const timer = state.timer || {};
+  const queues = state.queues || [0, 0, 0, 0];
+  const phaseName = timer.phase_name || 'Unknown';
+  const isYellow = timer.in_yellow || false;
+  const countdown = isYellow ? timer.yellow_countdown : timer.phase_countdown;
+  const nextDuration = timer.next_duration_committed || 30;
+
+  return (
+    <div className={`system-panel ${type}`}>
+      <div className="system-header">
+        <div className="system-title">
+          {title}
+          <span className={`system-badge badge-${type}`}>{type}</span>
+        </div>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Total Waiting</div>
+          <div className={`stat-value ${stats.totalWait > 1000 ? 'bad' : stats.totalWait > 500 ? 'neutral' : 'good'}`}>
+            {stats.totalWait.toFixed(0)}
+          </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Current Wait</div>
+          <div className={`stat-value ${stats.avgWait > 20 ? 'bad' : stats.avgWait > 10 ? 'neutral' : 'good'}`}>
+            {stats.avgWait.toFixed(1)}
+          </div>
+        </div>
+      </div>
+
+      <div className="traffic-light">
+        <div className={`phase-indicator ${isYellow ? 'yellow' : 'green'}`}>
+          {isYellow ? '🟡 YELLOW' : `🟢 ${phaseName}`}
+        </div>
+        <div className="countdown">{countdown}s</div>
+        <div className="duration-display">
+          Next: {nextDuration}s {type === 'fixed' ? '(Always 30s)' : '(Adaptive)'}
+        </div>
+      </div>
+
+      <div className="queue-bars">
+        {['North', 'South', 'East', 'West'].map((dir, idx) => (
+          <div key={dir} className="queue-item">
+            <div className="queue-label">{dir}</div>
+            <div className="queue-bar">
+              <div 
+                className="queue-fill" 
+                style={{width: `${(queues[idx] / MAX_QUEUE) * 100}%`}}
+              >
+                <span className="queue-value">{queues[idx].toFixed(0)}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.render(<ComparisonDashboard />, document.getElementById('root'));
+</script>
+
+</body>
+</html>

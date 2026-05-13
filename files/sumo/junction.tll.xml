@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Traffic light logic for the center intersection.
+  Two phases: NS green / EW green, with yellow transitions.
+  This is the DEFAULT program; the RL agent overrides via TraCI.
+
+  Connection order (from netconvert — linkIdx):
+    [0]  N→W  (north right turn)      [8]  S→E  (south right turn)
+    [1]  N→S₀ (north straight lane0)  [9]  S→N₀ (south straight lane0)
+    [2]  N→S₁ (north straight lane1)  [10] S→N₁ (south straight lane1)
+    [3]  N→E  (north left turn)       [11] S→W  (south left turn)
+    [4]  E→N  (east right turn)       [12] W→S  (west right turn)
+    [5]  E→W₀ (east straight lane0)   [13] W→E₀ (west straight lane0)
+    [6]  E→W₁ (east straight lane1)   [14] W→E₁ (west straight lane1)
+    [7]  E→S  (east left turn)        [15] W→N  (west left turn)
+
+  G=protected green, g=permissive green, y=yellow, r=red
+-->
+<tlLogics>
+    <tlLogic id="center" type="static" programID="default" offset="0">
+        <!-- Phase 0: NS Green — North+South straight/turns get green, East+West red -->
+        <phase duration="30" state="gGGgrrrrgGGgrrrr"/>
+        <!-- Yellow transition NS→EW -->
+        <phase duration="3"  state="yyyyrrrryyyyrrrr"/>
+        <!-- Phase 1: EW Green — East+West straight/turns get green, North+South red -->
+        <phase duration="30" state="rrrrgGGgrrrrgGGg"/>
+        <!-- Yellow transition EW→NS -->
+        <phase duration="3"  state="rrrryyyyrrrryyyy"/>
+    </tlLogic>
+</tlLogics>
